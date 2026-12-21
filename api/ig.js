@@ -16,7 +16,69 @@ async function ig(path, params) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({ error: 'POST만 돼요' });
+  if (req.method === 'GET') {
+    if (!process.env.IG_TOKEN || !process.env.IG_USER_ID) {
+      return res.status(503).json({ ok: false, error: '인스타그램 계정이 연결되지 않았어요' });
+    }
+    try {
+      const uid = process.env.IG_USER_ID;
+      const [me, mediaRes] = await Promise.all([
+        ig(`${uid}?fields=username,followers_count,media_count`),
+        ig(`${uid}/media?fields=id,caption,permalink,timestamp,media_type,like_count,comments_count&limit=6`),
+      ]);
+      const items = Array.isArray(mediaRes?.data) ? mediaRes.data : [];
+      const posts = await Promise.all(
+        items.slice(0, 6).map(async (m, idx) => {
+          let insights = null;
+          if (idx < 5) {
+            const ins = await ig(`${m.id}/insights?metric=reach,saved,shares,views`).catch(() => null);
+            if (Array.isArray(ins?.data)) {
+              insights = {};
+              ins.data.forEach(d => {
+                insights[d.name] = d.values?.[0]?.value ?? 0;
+              });
+            }
+          }
+          return {
+            id: m.id,
+            caption: String(m.caption || '').slice(0, 80),
+            permalink: m.permalink || '',
+            timestamp: m.timestamp || '',
+            media_type: m.media_type || '',
+            like_count: Number(m.like_count || 0),
+            comments_count: Number(m.comments_count || 0),
+            insights,
+          };
+        })
+      );
+      const summary = posts.reduce(
+        (acc, p) => {
+          acc.likes += p.like_count;
+          acc.comments += p.comments_count;
+          if (p.insights) {
+            acc.hasInsights = true;
+            acc.reach += Number(p.insights.reach || 0);
+            acc.saved += Number(p.insights.saved || 0);
+            acc.shares += Number(p.insights.shares || 0);
+            acc.views += Number(p.insights.views || 0);
+          }
+          return acc;
+        },
+        { likes: 0, comments: 0, reach: 0, saved: 0, shares: 0, views: 0, hasInsights: false }
+      );
+      return res.status(200).json({
+        ok: true,
+        username: me.username,
+        followers_count: me.followers_count ?? null,
+        media_count: me.media_count ?? posts.length,
+        summary,
+        posts,
+      });
+    } catch (e) {
+      return res.status(502).json({ ok: false, error: e.message });
+    }
+  }
+  if (req.method !== 'POST') return res.status(405).json({ error: 'GET 또는 POST만 돼요' });
   const { key, caption = '', image, dry } = req.body || {};
   if (!process.env.POST_KEY || key !== process.env.POST_KEY) return res.status(401).json({ error: '게시 비밀번호가 틀렸어요' });
   try {
