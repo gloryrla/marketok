@@ -19,7 +19,7 @@ async function callModel(model, apiKey, prompt, temperature, image) {
   const r = await fetch(`${BASE}/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(12000),
     body: JSON.stringify({
       contents: [{ parts }],
       generationConfig: { responseMimeType: 'application/json', temperature },

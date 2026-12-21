@@ -196,6 +196,8 @@ h1,h2,h3,h4,p{margin:0}
 .cam-btn{flex:none;width:50px;height:50px;border-radius:50%;border:0;background:rgba(255,255,255,.78);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--rim),0 10px 26px -12px rgba(80,40,10,.28);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform .2s}
 .cam-btn:active{transform:scale(.94)}
 .cam-btn .ic{width:22px;height:22px}
+.ph-sh-img{width:100%;max-height:190px;object-fit:cover;border-radius:16px;display:block}
+.ph-sh-chips{display:flex;flex-wrap:wrap;gap:6px}
 .send{width:50px;height:50px;flex:none;border-radius:50%;border:0;background:linear-gradient(180deg,var(--brand2),var(--brand));color:#fff;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 22px -10px rgba(255,107,44,.85);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
 .send:active{transform:scale(.9)}
 .send .ic{width:21px;height:21px}
@@ -1318,12 +1320,59 @@ function reSurface(m){const el=feed.querySelector(`.surface[data-sid="${m.sid}"]
 const resolve=(c,m)=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,v&&typeof v==='object'&&'path' in v?(m.dm[v.path]??[]):v]));
 function optDict(map){const d={};Object.values(map).forEach(c=>{const t=Object.keys(c)[0],p=c[t];(p.options||[]).forEach(o=>d[o.value??L(o.label)]=L(o.label));(t==='ScoreList'?p.items:[]).forEach(o=>d[o.id]=o.name)});return d}
 const pending=()=>[...S.chat].reverse().find(x=>x.who==='agent'&&x.wait&&!x.done);
+async function saveCardPng(m,el){
+  const sEl=el&&el.closest?el.closest('.surface'):null;
+  let idx=0;
+  const cntEl=sEl&&sEl.querySelector('.cn-cnt');
+  if(cntEl){const mm=String(cntEl.textContent||'').match(/^(\d+)/);if(mm)idx=Math.max(0,parseInt(mm[1],10)-1)}
+  const slides=(S.post&&Array.isArray(S.post.slides)&&S.post.slides.length)?S.post.slides:[{k:NAME(),t:S.post.hook||NAME(),b:''}];
+  const s=slides[idx%slides.length]||slides[0];
+  const W=1080,H=1080,c=document.createElement('canvas');c.width=W;c.height=H;
+  const ctx=c.getContext('2d');
+  const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#FF8C42');bg.addColorStop(1,'#FF5E3A');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const src=PH.length?PH[idx%PH.length]:'';
+  if(src){
+    try{
+      const im=new Image();im.src=src;await im.decode();
+      const sc=Math.max(W/im.naturalWidth,H/im.naturalHeight),dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;
+      ctx.drawImage(im,(W-dw)/2,(H-dh)/2,dw,dh);
+    }catch(e){}
+  }
+  const sc=ctx.createLinearGradient(0,H*0.32,0,H);sc.addColorStop(0,'rgba(20,16,12,0)');sc.addColorStop(1,'rgba(20,16,12,0.82)');
+  ctx.fillStyle=sc;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,0.22)';
+  ctx.beginPath();ctx.roundRect(64,64,Math.min(460,ctx.measureText(NAME()).width*3.2+72),56,28);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='700 28px Pretendard, sans-serif';ctx.fillText(NAME(),96,102);
+  ctx.textAlign='right';ctx.font='600 26px Pretendard, sans-serif';ctx.fillStyle='rgba(255,255,255,0.85)';
+  ctx.fillText(`${idx+1} / ${slides.length}`,W-64,102);ctx.textAlign='left';
+  const wrap=(text,maxW)=>{
+    const words=String(text||'').split(/\s+/),lines=[];let line='';
+    for(const w of words){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t}
+    if(line)lines.push(line);return lines;
+  };
+  ctx.font='800 64px Pretendard, sans-serif';
+  const tLines=wrap(s.t||S.post.hook||NAME(),W-128).slice(0,3);
+  ctx.font='500 34px Pretendard, sans-serif';
+  const bLines=s.b?wrap(s.b,W-128).slice(0,2):[];
+  let y=H-96-bLines.length*48-(tLines.length-1)*82;
+  ctx.font='800 64px Pretendard, sans-serif';ctx.fillStyle='#fff';
+  tLines.forEach(ln=>{ctx.fillText(ln,64,y);y+=82});
+  if(bLines.length){
+    y+=10;ctx.font='500 34px Pretendard, sans-serif';ctx.fillStyle='rgba(255,255,255,0.9)';
+    bLines.forEach(ln=>{ctx.fillText(ln,64,y);y+=48});
+  }
+  const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=`${NAME()}-카드-${idx+1}.png`;
+  document.body.appendChild(a);a.click();a.remove();
+  toast(`${I('check')} 카드 이미지를 PNG로 저장했어요`);
+}
 function act(m,a,label,el,srcId){
   if(!a)return;
   const ctx=resolve(a.context||{},m);
   if(a.name==='copy')return copyText(String(ctx.text||''));
   if(a.name==='goto')return go(ctx.tab);
   if(a.name==='igpost')return igPost(m,el);
+  if(a.name==='savecard')return saveCardPng(m,el);
   if(a.name==='share')return sharePost();
   if(a.name==='open')return openCh(ctx.ch);
   if(m.done)return;
@@ -1411,10 +1460,11 @@ function scoreChannels(){
     {id:'shorts',name:'유튜브 쇼츠',icon:'play',score:38+((has('10대')||has('20대'))?22:0)+(t==='shop'?10:0),why:'짧은 영상 하나로 새로운 손님에게 닿아요'}];
   return L2.map(x=>({...x,score:Math.max(28,Math.min(96,x.score))})).sort((a,b)=>b.score-a.score);
 }
-function tplPost(v){
+function tplPost(v,note=''){
   const ty=TY(),facts=memFactsList(),prod=String(S.mem?.profile?.product||'').trim(),P=prod||ty.product,mo=MO(),ct=S.post.type||'behind',tone=S.post.tone||'다정하게';
   const fStr=String(S.mem?.profile?.strength||'').trim(),fPitch=String(S.mem?.profile?.pitch||'').trim(),fSpec=String(S.mem?.profile?.spec||'').trim(),fExtra=String(S.mem?.facts?.[0]?.value||S.mem?.facts?.[0]?.a||'').trim();
-  const memNote=[fStr,fExtra,fPitch].filter(Boolean)[0]||'';
+  const cleanNote=String(note||'').trim();
+  const memNote=cleanNote||[fStr,fExtra,fPitch].filter(Boolean)[0]||'';
   const hooks={behind:[`${j(P,'이','가')} 태어나는 1분`,`매일 아침, ${j(P,'을','를')} 만드는 손`,'이 과정, 처음 공개해요'],new:[`이번 주 새로 나온 ${P}`,`${mo}에 딱, 새 ${P}`,`드디어 나왔어요, ${P}`],review:['"또 올게요" 그 한마디',`단골손님이 고른 ${P}`,'손님이 남긴 한 줄 후기'],event:[`${mo} 손님께 작은 선물`,`이번 주만, ${P} 하나 더`,'저장하면 쓸 수 있는 혜택']};
   const open={다정하게:`${mo}, 오늘도 수고 많으셨어요.`,깔끔하게:`${mo}에 들르기 좋은 곳, ${NAME()}입니다.`,유쾌하게:`${mo}엔 역시 ${j(P,'이죠','죠')}? 인정하면 저장 꾹.`}[tone];
   const midBase={behind:`${P} 하나에 들어가는 과정을 처음으로 보여드려요. 재료부터 마무리까지, 매일 같은 정성으로 만들어요.`,new:`오래 고민해서 준비한 새 ${j(P,'을','를')} 소개해요. 처음 맛보시는 분들의 솔직한 후기도 기다릴게요.`,review:`단골손님이 남겨주신 한마디가 하루를 버티게 해줬어요. 그 마음에 보답하는 ${j(P,'으로','로')} 기다릴게요.`,event:`이번 주 ${mo}에 오시는 분들께 작은 선물을 준비했어요. 이 게시물을 보여주시면 돼요.`}[ct];
@@ -1469,13 +1519,14 @@ async function aiJSON(prompt,kind='post',meta={},image=null){
     return j&&j.ok&&j.result?j.result:null;
   }catch(e){return null}finally{clearTimeout(tm)}
 }
-async function genPost(v,image=null){
-  const facts=memFactsList(),base=tplPost(v);
+async function genPost(v,image=null,note=''){
+  const facts=memFactsList(),base=tplPost(v,note);
   if(canAI()){
     const p=S.persona||buildPersona(),ct=CTYPES.find(c=>c.value===S.post.type);
     const factBlock=facts.length?`\n가게 실제 정보(우선 반영):\n${facts.map(f=>`- ${f.label}: ${f.value}`).join('\n')}`:'';
     const prefBlock=Object.keys(S.mem?.prefs?.tones||{}).length?`\n선호 말투 기록: ${Object.entries(S.mem.prefs.tones).map(([k,n])=>`${k}(${n}회)`).join(', ')}`:'';
-    const imgNote=image?'\n첨부된 실제 사진의 제품·분위기·색감·현장 특징을 직접 읽고 문구에 구체적으로 반영한다.':'';
+    const noteLine=String(note||'').trim()?`\n사진과 함께 적은 특징/메모: ${String(note).trim()}`:'';
+    const imgNote=(image?'\n첨부된 실제 사진의 제품·분위기·색감·현장 특징을 직접 읽고 문구에 구체적으로 반영한다.':'')+noteLine;
     if(S.post.fmt==='blog'){
       const rb=await aiJSON(`작은 가게의 네이버 블로그 글을 써줘.
 업종: ${TY().label} / 가게 이름: ${NAME()} / 주력 상품: ${S.mem?.profile?.product||TY().product}
@@ -1566,10 +1617,10 @@ const AG={
   async ask_tone(){await bot('어떤 말투가 우리 가게다워요?',Col(MC('/tone',TONES,1),Btn('문구 만들어줘','make',{sel:{path:'/tone'}},{needs:'/tone',icon:'sparkles'})))},
   async make({sel}){if(sel&&sel[0])S.post.tone=sel[0];await AG.render_post()},
   async remake(){S.variant=(S.variant||0)+1;await AG.render_post()},
-  async render_post(image=null){
-    const g0=genCard(),t0=Date.now();const g=await genPost(S.variant||0,image);await sleep(Math.max(0,(RM?200:1400)-(Date.now()-t0)));g0.remove();
-    Object.assign(S.post,{hook:g.hook,caption:g.caption,tags:g.tags,blog:g.blog||null});save();
-    const say=g.ai?(image?'AI가 방금 올린 사진을 보고 써봤어요.':'AI가 우리 가게 말투로 써봤어요.'):`${S.persona?.name||'손님'} 님을 떠올리며 써봤어요.`,acts=[Row(Btn('문구 복사','copy',{text:S.post.fmt==='blog'?blogText(g.blog):fullText(g)},{style:'ghost',keep:true,icon:'copy'}),Btn('다른 버전','remake',{},{style:'ghost',icon:'refresh'})),Btn('우리 가게 더 알려주기','ask_next_q',{},{style:'ghost',keep:true,icon:'sparkles'}),Btn('좋아요, 이걸로 할게요','post_ok',{},{icon:'check'})];
+  async render_post(image=null,note=''){
+    const g0=genCard(),t0=Date.now();const g=await genPost(S.variant||0,image,note);await sleep(Math.max(0,(RM?200:1400)-(Date.now()-t0)));g0.remove();
+    Object.assign(S.post,{hook:g.hook,caption:g.caption,tags:g.tags,slides:g.slides||null,blog:g.blog||null});save();
+    const say=g.ai?(image?'AI가 방금 올린 사진을 보고 써봤어요.':'AI가 우리 가게 말투로 써봤어요.'):`${S.persona?.name||'손님'} 님을 떠올리며 써봤어요.`,acts=[Row(Btn('문구 복사','copy',{text:S.post.fmt==='blog'?blogText(g.blog):fullText(g)},{style:'ghost',keep:true,icon:'copy'}),Btn('다른 버전','remake',{},{style:'ghost',icon:'refresh'})),...(S.post.fmt==='blog'?[]:[Btn('카드 이미지 저장','savecard',{},{style:'ghost',keep:true,icon:'camera'})]),Btn('우리 가게 더 알려주기','ask_next_q',{},{style:'ghost',keep:true,icon:'sparkles'}),Btn('좋아요, 이걸로 할게요','post_ok',{},{icon:'check'})];
     if(S.post.fmt==='blog')return bot(say+' 아래 버튼으로 복사해 네이버 블로그에 바로 붙여넣을 수 있어요.',Col({BlogPreview:blogProps(g)},Btn('복사하고 네이버 블로그 열기','open',{ch:'blog'},{keep:true,style:'blue',icon:'arrowR'}),...acts),{ai:g.ai});
     if(S.post.fmt==='card')return bot(say+' 옆으로 넘겨보세요.',Col({CardNews:{store:NAME(),handle:NAME().replace(/\s/g,''),art:S.biz.type||'cafe',tpl:S.post.tpl||'bold',slides:g.slides,caption:g.caption,tags:g.tags,ai:g.ai,usedFacts:g.usedFacts||[]}},...acts),{ai:g.ai});
     await bot(say,Col({PostPreview:postProps(g)},{Storyboard:{shots:g.shots}},...acts),{ai:g.ai});
@@ -2090,14 +2141,29 @@ function showOnb(){$('#main').hidden=true;$('#px').hidden=true;$('#onb').hidden=
 const chatPhIn=Object.assign(document.createElement('input'),{type:'file',accept:'image/*',hidden:true});
 document.body.appendChild(chatPhIn);
 $('#cam-btn').addEventListener('click',()=>chatPhIn.click());
+function openPhotoSheet(dataUrl){
+  let fmt='card';
+  openSheet(`<h3>이 사진으로 어떤 걸 만들까요?</h3><img class="ph-sh-img" src="${dataUrl}" alt="올린 사진"><div class="chips" id="ph-fmts"><button type="button" class="chip" data-pf="card" aria-pressed="true">카드뉴스</button><button type="button" class="chip" data-pf="reels" aria-pressed="false">릴스·피드</button><button type="button" class="chip" data-pf="blog" aria-pressed="false">네이버 블로그</button></div><input class="mem-c-in" id="ph-note" placeholder="예: 재질·장소·특징 한 줄 (비워도 돼요)"><div class="ph-sh-chips"><button type="button" class="chip" data-pn="신제품·신메뉴">신제품·신메뉴</button><button type="button" class="chip" data-pn="만드는 과정">만드는 과정</button><button type="button" class="chip" data-pn="현장·매장 분위기">현장·매장 분위기</button></div><div class="a-row"><button type="button" class="btn ghost" data-sh="close">취소</button><button type="button" class="btn" id="ph-go">이 사진으로 만들기</button></div>`);
+  const sh=$('#sh-in');
+  sh.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{fmt=b.dataset.pf;sh.querySelectorAll('[data-pf]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  sh.querySelectorAll('[data-pn]').forEach(b=>b.onclick=()=>{const inp=sh.querySelector('#ph-note');const cur=inp.value.trim();inp.value=cur?`${cur}, ${b.dataset.pn}`:b.dataset.pn;inp.focus()});
+  sh.querySelector('#ph-go').onclick=()=>{
+    const note=String(sh.querySelector('#ph-note')?.value||'').trim();
+    const fmtLabel={card:'카드뉴스',reels:'릴스·피드',blog:'네이버 블로그'}[fmt]||'카드뉴스';
+    closeSheet();
+    S.post.type=S.post.type||'behind';S.post.tone=S.post.tone||'다정하게';S.post.fmt=fmt;save();
+    Q(async()=>{
+      addMe(note?`사진 + "${note}" (${fmtLabel} 만들어줘)`:`사진을 보냈어요 (${fmtLabel} 만들어줘)`);
+      await AG.render_post(dataUrl,note);
+    });
+  };
+}
 chatPhIn.onchange=async()=>{
   const file=chatPhIn.files[0];chatPhIn.value='';if(!file)return;
   try{
     const dataUrl=await shrink(file);
     setPH([dataUrl,...PH.filter(x=>x!==dataUrl)].slice(0,5));
-    addMe('사진을 보냈어요 (이 사진으로 초안 만들어줘)');
-    S.post.type=S.post.type||'behind';S.post.tone=S.post.tone||'다정하게';S.post.fmt=S.post.fmt||'card';save();
-    Q(()=>AG.render_post(dataUrl));
+    openPhotoSheet(dataUrl);
   }catch(e){toast('이 사진은 열 수 없어요. 다른 사진을 골라주세요')}
 };
 function fillStatic(){document.querySelectorAll('[data-m]').forEach(el=>{const [m,c]=el.dataset.m.split(' ');el.outerHTML=mascot(m,c||'')});document.querySelectorAll('[data-i]').forEach(el=>{el.innerHTML=I(el.dataset.i)});$('#cam-btn').innerHTML=I('camera');$('#send-btn').innerHTML=I('send')}
