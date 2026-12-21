@@ -13,6 +13,7 @@
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -43,7 +44,7 @@ html,body{height:100%;margin:0;overscroll-behavior:none;background:#FAF7F4}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--f);overflow:hidden;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:break-word;letter-spacing:-.01em}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
-button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 h1,h2,h3,h4,p{margin:0}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid rgba(52,120,246,.55);outline-offset:2px}
@@ -396,7 +397,7 @@ h1,h2,h3,h4,p{margin:0}
 .st-dots{display:flex!important;gap:4px;margin-top:6px}
 .st-dots i{width:18px;height:5px;border-radius:9px;background:rgba(60,40,20,.12)}
 .st-dots i.on{background:var(--brand)}
-.h-foot{display:flex;justify-content:center;gap:8px;margin:22px 0 6px}
+.h-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 16px 6px}
 .tbtn{border:0;height:38px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:var(--rim);display:inline-flex;align-items:center;gap:6px;font:600 13.5px var(--f);color:var(--ink2)}
 .tbtn .ic{width:16px;height:16px}
 
@@ -546,6 +547,12 @@ h1,h2,h3,h4,p{margin:0}
 .w-logo{font:56px/1 var(--fd);text-align:center;color:var(--brand);position:relative}
 .w-sub{text-align:center;font-size:17px;color:var(--ink2);margin:14px 0 28px;line-height:1.6;position:relative}
 .w-btns{display:grid;gap:10px;position:relative}
+.w-inst{position:relative;align-self:center;margin-top:12px;border:0;background:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;font:600 14px var(--f);color:var(--ink2)}
+.w-inst .ic{width:17px;height:17px;color:var(--brand)}
+.inst{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
+.inst li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;font-size:15px;line-height:1.45}
+.inst li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--brand-t);color:var(--brand-ink);display:grid;place-items:center;font:700 13px var(--f)}
+.inst b{font-weight:700}
 .ob{flex:1;display:flex;flex-direction:column;min-height:0;padding-top:var(--st)}
 .ob-top{display:flex;align-items:center;gap:12px;padding:10px 22px 4px 12px}
 .ob-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand2),var(--brand));border-radius:inherit;transition:width .5s cubic-bezier(.2,1,.3,1)}
@@ -1197,12 +1204,13 @@ function renderHome(){
   <section class="today lg"><div class="t-top"><div><p class="t-k">오늘 목표</p><p class="t-v"><b>${S.today}</b> / ${goal} XP</p><div class="t-bar"><i style="width:${Math.round(pct*100)}%"></i></div></div>${mascot(k===4?'cheer':'happy','')}</div>${k===4?`<button class="btn wide" data-go="learn">${I('book')} 복습하러 가기</button>`:`<button class="btn wide" data-go="chat">${I('play','fill')} ${S.chat.length?'이어서 하기':'첫 미션 시작'}</button>`}</section>
   <div class="sec-h"><h3>학습 경로</h3><span>${Math.min(k,4)}/4 단계</span></div>
   <section class="stages lg" aria-label="학습 경로">${rows}</section>
-  <div class="h-foot"><button class="tbtn" id="snd" aria-pressed="${!!S.sound}">${I(S.sound?'vol':'mute')} 소리 ${S.sound?'켜짐':'꺼짐'}</button><button class="tbtn" id="reset">${I('refresh')} 처음부터</button></div>`;
+  <div class="h-foot"><button class="tbtn" id="snd" aria-pressed="${!!S.sound}">${I(S.sound?'vol':'mute')} 소리 ${S.sound?'켜짐':'꺼짐'}</button><button class="tbtn" id="reset">${I('refresh')} 처음부터</button>${standalone()?'':`<button class="tbtn" id="inst">${I('home')} 앱으로 설치</button>`}</div>`;
 }
 $('#v-home').addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);if(g.dataset.go==='chat'&&S.chat.length&&!pending())Q(()=>resume());return}
   const nd=e.target.closest('[data-node]');
   if(nd){if(nd.classList.contains('lock')){toast(`${I('lock')} 앞 단계를 먼저 끝내요`);return}go('chat');if(S.chat.length&&!pending())Q(()=>resume());return}
+  if(e.target.closest('#inst')){installHelp();return}
   if(e.target.closest('#snd')){S.sound=!S.sound;save();renderHome();if(S.sound)SFX.pop();return}
   if(e.target.closest('#reset'))openSheet(`<h3>처음부터 다시 할까요?</h3><p>이 기기에 저장된 XP, 대화, 배운 개념이 모두 지워져요.</p><div class="a-row"><button class="btn ghost" data-sh="close">취소</button><button class="btn" data-sh="reset">다시 시작</button></div>`);
 });
@@ -1304,7 +1312,7 @@ function obBody(st){
 function reactHTML(st){const r=obReact(st);return r?`<div class="react">${mascot('cheer','still')}<span>${esc(r)}</span></div>`:''}
 function renderOnb(){
   const st=OBS[S.onb]||'welcome',el=$('#onb');
-  if(st==='welcome'){lastPct=0;el.innerHTML=`<div class="welcome"><div class="w-art"><span class="fcard lg a">${I('target')} 우리 손님 찾기</span><span class="fcard lg b">${I('sparkles')} 문구 자동 완성</span>${mascot('happy','')}<span class="fcard lg c">${I('chart')} 성과 쉽게 읽기</span></div><h1 class="w-logo">마케톡</h1><p class="w-sub">대행사 없이도, 톡톡 눌러서<br>우리 가게 마케팅을 해요</p><div class="w-btns"><button class="btn wide" data-ob="next">시작하기</button><button class="btn ghost wide" data-ob="demo">예시 가게로 둘러보기</button></div></div>`;return}
+  if(st==='welcome'){lastPct=0;el.innerHTML=`<div class="welcome"><div class="w-art"><span class="fcard lg a">${I('target')} 우리 손님 찾기</span><span class="fcard lg b">${I('sparkles')} 문구 자동 완성</span>${mascot('happy','')}<span class="fcard lg c">${I('chart')} 성과 쉽게 읽기</span></div><h1 class="w-logo">마케톡</h1><p class="w-sub">대행사 없이도, 톡톡 눌러서<br>우리 가게 마케팅을 해요</p><div class="w-btns"><button class="btn wide" data-ob="next">시작하기</button><button class="btn ghost wide" data-ob="demo">예시 가게로 둘러보기</button></div>${standalone()?'':`<button class="w-inst" data-ob="install">${I('home')} 홈 화면에 추가하면 전체 화면으로 열려요</button>`}</div>`;return}
   if(st==='analyze'){el.innerHTML=`<div class="an">${mascot('think','')}<h2>${esc(NAME())} 맞춤 플랜을<br>만들고 있어요</h2><ul>${[`${TY().label} 업종 특성 살펴보기`,'고민에 맞는 순서 정하기','4단계 맞춤 플랜 만들기'].map(t=>`<li><i>${I('check')}</i>${esc(t)}</li>`).join('')}</ul></div>`;runAnalyze();return}
   if(st==='plan'){
     const ty=TY(),w=WORRIES.find(x=>x.v===S.biz.worries[0]);
@@ -1334,6 +1342,7 @@ $('#onb').addEventListener('click',e=>{
   const a=e.target.closest('[data-ob]');if(!a)return;const act2=a.dataset.ob;
   if(act2==='next'){if(!obOk(OBS[S.onb]))return;S.onb=Math.min(6,S.onb+1);save();renderOnb()}
   else if(act2==='back'){anTok++;S.onb=Math.max(0,S.onb-1);save();renderOnb()}
+  else if(act2==='install')installHelp();
   else if(act2==='demo'){S.biz={type:'cafe',name:'달빛베이커리',worries:['insta','agency'],level:'agency',goal:5};S.onb=6;save();renderOnb()}
   else if(act2==='finish'){S.onb=99;S.tab='chat';touchDay();save();badge('start');showMain();setTimeout(()=>gain(10,null),400)}
 });
@@ -1355,6 +1364,19 @@ $('#sheet').addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 function showOnb(){$('#main').hidden=true;$('#px').hidden=true;$('#onb').hidden=false;renderOnb()}
 function fillStatic(){document.querySelectorAll('[data-m]').forEach(el=>{const [m,c]=el.dataset.m.split(' ');el.outerHTML=mascot(m,c||'')});document.querySelectorAll('[data-i]').forEach(el=>{el.innerHTML=I(el.dataset.i)});$('#send-btn').innerHTML=I('send')}
+
+/* ───────── PWA: install help + offline ───────── */
+let installEvt=null;
+function standalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+const isIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+addEventListener('appinstalled',()=>{installEvt=null;toast(`${I('check')} 홈 화면에 설치했어요`)});
+async function installHelp(){
+  if(installEvt){const e=installEvt;installEvt=null;e.prompt();try{await e.userChoice}catch(x){}return}
+  const steps=isIOS()?['Safari 아래쪽 <b>···</b> 버튼을 누르고 <b>공유</b>를 눌러요','목록에서 <b>홈 화면에 추가</b>를 눌러요','<b>웹 앱으로 열기</b>가 켜진 채로 <b>추가</b>를 눌러요','홈 화면의 <b>마케톡</b> 아이콘으로 열어요']:['브라우저 메뉴(<b>⋮</b>)를 열어요','<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요','홈 화면의 <b>마케톡</b> 아이콘으로 열어요'];
+  openSheet(`<span class="sh-ic">${I('home')}</span><h3>홈 화면에 추가하면<br>주소창 없이 전체 화면으로 열려요</h3><ol class="inst">${steps.map(t=>`<li><span>${t}</span></li>`).join('')}</ol><p>설치해도 진행 상황은 그대로 이어지고, 한 번 연 뒤에는 인터넷이 끊겨도 열려요.</p><button class="btn wide" data-sh="close">알겠어요</button>`);
+}
+try{if('serviceWorker' in navigator&&window.top===window&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js').catch(()=>{})}catch(e){}
 
 /* ───────── boot ───────── */
 (async()=>{try{const s=await window.claude?.use?.('sample');if(s){ai=s;renderChatHead()}}catch(e){}})();

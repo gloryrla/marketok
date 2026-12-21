@@ -21,7 +21,8 @@
 | --- | --- |
 | `index.html` | 앱 전체 (스타일, 화면, A2UI 렌더러, 에이전트 흐름) |
 | `manifest.webmanifest` | 홈 화면에 추가했을 때 전체 화면 앱으로 열리게 하는 설정 |
-| `icon.svg`, `apple-touch-icon.png` | 앱 아이콘 |
+| `sw.js` | 서비스 워커. 한 번 연 뒤에는 오프라인에서도 열리고, 새 배포는 온라인일 때 받아와요 |
+| `icon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | 앱 아이콘 (iOS·Android) |
 
 ## 로컬에서 실행
 
