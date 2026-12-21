@@ -1,5 +1,5 @@
 /* 마케톡 service worker: works offline after the first visit, picks up new deploys when online. */
-const CACHE = 'marketok-v1';
+const CACHE = 'marketok-v2';
 const CORE = ['/', '/manifest.webmanifest', '/icon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png'];
 const FONT_HOSTS = /(^|\.)fonts\.googleapis\.com$|(^|\.)fonts\.gstatic\.com$|(^|\.)cdn\.jsdelivr\.net$/;
 
