@@ -830,7 +830,10 @@ let S=fresh();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const TY=()=>TYPES[S.biz.type]||TYPES.cafe;
 const NAME=()=>S.biz.name||'우리 가게';
-const MO=()=>MOMENT[S.ans.when]||'퇴근길';
+// 10대(학생)는 출퇴근 대신 등하굣길로 말한다
+const MOMENT_TEEN={'평일 아침':'등굣길','점심시간':'쉬는 시간','퇴근길 저녁':'하굣길','주말':'주말'};
+const momentOf=(when,age)=>(age==='10대'?MOMENT_TEEN:MOMENT)[when];
+const MO=()=>momentOf(S.ans.when,(S.ans.age&&S.ans.age[0])||'30대')||'퇴근길';
 const chName=id=>({insta:'인스타그램 릴스',place:'네이버 플레이스',karrot:'당근 비즈프로필',blog:'네이버 블로그',shorts:'유튜브 쇼츠'}[id]||id);
 function touchDay(){const t=ymd(new Date());if(S.day===t)return;const y=new Date();y.setDate(y.getDate()-1);S.streak=S.day===ymd(y)?S.streak+1:1;S.day=t;S.today=0}
 
@@ -991,7 +994,7 @@ function buildPersona(){
   const N={'10대':['하준',17,3],'20대':['수빈',26,0],'30대':['지은',34,0],'40대':['미경',45,1],'50대 이상':['영숙',56,2]}[age]||['지은',34,0];
   let job={'평일 아침':'출근길 직장인','점심시간':'근처 회사원','퇴근길 저녁':'퇴근길 직장인','주말':'주말 나들이 가족'}[when];
   if(S.biz.type==='edu')job=age==='10대'?'중학생':'초등학생 학부모';else if(age==='10대')job='학생';
-  const mo=MOMENT[when],ty=TY();
+  const mo=momentOf(when,age),ty=TY();
   return {name:N[0],age:N[1],av:N[2],job,story:`${mo}에 ${j(ty.product,'을','를')} ${ty.verb}. ${WHYLINE[why[0]]}`,tags:[age,when,...why].slice(0,4),goal:GOAL[why[0]],pain:PAIN[when]};
 }
 function scoreChannels(){
@@ -1274,7 +1277,17 @@ function decCalc(){
   const rows=[{k:'react',name:'반응률',sub:'본 사람 중 반응한 비율',v:r(d.react,d.reach),g:.03,o:.01},{k:'prof',name:'관심률',sub:'반응한 사람 중 프로필을 본 비율',v:r(d.prof,d.react),g:.3,o:.15},{k:'act',name:'행동률',sub:'프로필 본 사람 중 연락·방문한 비율',v:r(d.act,d.prof),g:.1,o:.05}].map(x=>({...x,lv:x.v>=x.g?'good':x.v>=x.o?'ok':'weak',score:x.v/x.g}));
   return {rows,weak:rows.reduce((a,b)=>b.score<a.score?b:a),allGood:rows.every(x=>x.lv==='good')};
 }
+// 깔때기 순서(도달 ≥ 반응 ≥ 프로필 방문 ≥ 행동)가 맞지 않거나 도달이 0이면 해석하지 않는다
+function decErr(){
+  const d=S.dec;
+  if(!(d.reach>0))return '도달(본 사람 수)을 먼저 넣어 주세요.';
+  if(d.react>d.reach)return '반응이 도달보다 많아요. 숫자를 다시 확인해 주세요.';
+  if(d.prof>d.react)return '프로필 방문이 반응보다 많아요. 숫자를 다시 확인해 주세요.';
+  if(d.act>d.prof)return '행동이 프로필 방문보다 많아요. 숫자를 다시 확인해 주세요.';
+  return '';
+}
 function decOut(){
+  const err=decErr();if(err)return `<div class="qs"><b>${I('chat')} 숫자를 다시 확인해 주세요</b><p style="font-weight:600">${esc(err)}</p></div>`;
   const {rows,weak,allGood}=decCalc(),qs=DECQ[weak.k];
   return `<div class="dec-rows">${rows.map(x=>`<div class="dec-row${x===weak&&!allGood?' weakest':''}"><div><b>${x.name}</b><small>${x.sub}</small></div><span class="vd v-${x.lv}">${(x.v*100).toFixed(1)}%<em>${{good:'좋아요',ok:'보통',weak:'약해요'}[x.lv]}</em></span><span class="bar"><i class="v-${x.lv}" style="width:${Math.min(100,Math.round(x.score*100))}%"></i></span></div>`).join('')}</div>
   ${allGood?`<div class="qs"><b>${I('check')} 세 층 모두 괜찮아요</b><p style="font-weight:600">지금 방식을 유지하면서 도달을 늘려보자고 제안해보세요.</p></div>`:`<div class="qs"><b>${I('chat')} 대행사에 이렇게 물어보세요 · ${weak.name}이 제일 약해요</b><ol>${qs.map(q=>`<li>${esc(q)}</li>`).join('')}</ol><button class="btn ghost sm" data-copy="1">${I('copy')} 질문 복사</button></div>`}`;
