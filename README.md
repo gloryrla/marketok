@@ -33,6 +33,11 @@ python3 -m http.server 5178
 
 ## 배포 (Vercel)
 
+이 저장소는 Vercel 프로젝트와 연결되어 있어서, `main` 브랜치에 푸시하면 자동으로 프로덕션에 배포돼요.
+다른 브랜치에 푸시하면 미리보기 배포가 만들어져요.
+
+직접 배포하고 싶을 때는:
+
 ```bash
 npx vercel deploy --prod
 ```
