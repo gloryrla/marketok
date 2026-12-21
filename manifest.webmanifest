@@ -1,0 +1,14 @@
+{
+  "name": "마케톡",
+  "short_name": "마케톡",
+  "description": "대행사 없이도, 톡톡 눌러서 우리 가게 마케팅을 해요",
+  "lang": "ko",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F4",
+  "theme_color": "#FAF7F4",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
