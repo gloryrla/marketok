@@ -10,6 +10,11 @@ import ig from './api/ig.js';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_BODY = 20 * 1024 * 1024;
+// 백엔드(marketok-be) 주소. 설정하면 index.html이 기본으로 이 백엔드를 불러요 (?be= 로 바꾼 값이 있으면 그게 우선).
+const BACKEND_URL = String(process.env.BACKEND_URL || '').trim().replace(/\/+$/, '');
+const BE_SNIPPET = BACKEND_URL
+  ? `<script>try{var q=new URLSearchParams(location.search);if(!q.has('be')&&!localStorage.getItem('marketok.be'))localStorage.setItem('marketok.be',${JSON.stringify(BACKEND_URL)})}catch(e){}</script>`
+  : '';
 
 const API = { '/api/generate': generate, '/api/ig': ig };
 const STATIC = new Set([
@@ -80,7 +85,8 @@ const server = http.createServer(async (req, res) => {
       if (path.extname(p)) return res.status(404).end('Not found');
       p = '/index.html';
     }
-    const data = await readFile(path.join(ROOT, p));
+    let data = await readFile(path.join(ROOT, p));
+    if (p === '/index.html' && BE_SNIPPET) data = data.toString('utf8').replace(/<head[^>]*>/i, m => m + BE_SNIPPET);
     res.setHeader('Content-Type', TYPES[path.extname(p)] || 'application/octet-stream');
     res.setHeader('Cache-Control', p === '/index.html' || p === '/sw.js' ? 'no-cache' : 'public, max-age=3600');
     res.end(req.method === 'HEAD' ? undefined : data);
