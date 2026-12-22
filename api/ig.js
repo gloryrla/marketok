@@ -80,7 +80,7 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'GET 또는 POST만 돼요' });
   const { key, caption = '', image, dry } = req.body || {};
-  if (!process.env.POST_KEY || key !== process.env.POST_KEY) return res.status(401).json({ error: '게시 비밀번호가 틀렸어요' });
+  if (process.env.POST_KEY && key !== process.env.POST_KEY) return res.status(401).json({ error: '게시 비밀번호가 틀렸어요' });
   try {
     const uid = process.env.IG_USER_ID;
     const me = await ig(`${uid}?fields=username`);

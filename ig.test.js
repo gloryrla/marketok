@@ -10,7 +10,7 @@ const call = (method, body) =>
         return this;
       },
       json(j) {
-        done([this.c, j]);
+        done([this.c ?? 200, j]);
       },
     };
     handler({ method, body }, res);
@@ -24,7 +24,10 @@ globalThis.fetch = () => {
 assert.equal((await call('POST', {}))[0], 401);
 assert.equal((await call('POST', { key: 'wrong' }))[0], 401);
 delete process.env.POST_KEY;
-assert.equal((await call('POST', { key: undefined }))[0], 401);
+globalThis.fetch = async () => ({ ok: true, json: async () => ({ username: 'talkmaket' }) });
+const [dryCode, dryJson] = await call('POST', { dry: true });
+assert.equal(dryCode, 200);
+assert.equal(dryJson.ok, true);
 
 // GET 환경변수 누락 → 503
 delete process.env.IG_TOKEN;

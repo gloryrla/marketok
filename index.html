@@ -1184,7 +1184,7 @@ function igPost(m,el){
   const f=document.createElement('input');f.type='file';f.accept='image/*';
   f.onchange=async()=>{
     const file=f.files[0];if(!file)return;
-    let key=localStorage.getItem('igkey')||prompt('게시 비밀번호를 넣어주세요 (Vercel의 POST_KEY)');if(!key)return;
+    const key=localStorage.getItem('igkey')||'';
     const cap=fullText(S.post.caption?S.post:{caption:'',tags:[]});
     if(!confirm(`이 사진과 문구로 인스타그램에 바로 게시할까요?\n\n${cap.slice(0,300)}`))return;
     try{
@@ -1197,7 +1197,7 @@ function igPost(m,el){
       const j=await res.json().catch(()=>({error:'서버 응답을 못 읽었어요'}));
       if(res.status===401)localStorage.removeItem('igkey');
       if(!j.ok)return toast(esc(j.error||'게시에 실패했어요'));
-      localStorage.setItem('igkey',key);toast(`${I('check')} @${esc(j.username)}에 올렸어요`);
+      if(key)localStorage.setItem('igkey',key);toast(`${I('check')} @${esc(j.username)}에 올렸어요`);
       if(j.permalink)window.open(j.permalink,'_blank');
       if(!m.done)act(m,{name:'posted'},'인스타에 올렸어요',el);
     }catch(e){toast('여기서는 게시할 수 없어요 (배포된 앱에서 해주세요)')}
